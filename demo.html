@@ -13,20 +13,34 @@
 <script>
 (function () {
   try {
+    // /demo?c=THIMUN gives each conference its own guest account in this browser, so demos never overlap
+    const raw = new URLSearchParams(location.search).get('c') || '';
+    const conf = raw.replace(/[^A-Za-z0-9 .'&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const slug = conf.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const uid = slug ? 'guest-' + slug : 'guest';
+    const chairName = conf ? conf.replace(/ /g, ' ') + ' Chair' : 'Guest Chair';   // non-breaking, so the welcome says the whole name
+    const store = 'gavel.v1:' + uid, profileKey = 'gavel.demoProfile:' + uid;
     sessionStorage.setItem('gavel.guest', '1');
-    const now = Date.now();
-    localStorage.setItem('gavel.demoUser', JSON.stringify({ id: 'guest', email: '', name: 'Guest Chair', avatar: '' }));
-    localStorage.setItem('gavel.demoProfile', JSON.stringify({ id: 'guest', full_name: 'Guest Chair', role: 'chair', experience: 'some', conference: 'Gavel demo', onboarded: true, trial_started: now }));
-    localStorage.setItem('gavel.uid', 'guest');
-    const P5 = ['cn', 'fr', 'ru', 'gb', 'us'], ELECTED = ['bh', 'co', 'cd', 'dk', 'gr', 'lv', 'lr', 'pk', 'pa', 'so'];
-    const session = {
-      id: 'demo-sc', committee: 'Security Council', topic: 'Protecting journalists in conflict zones', chair: 'Guest Chair',
-      created: now, updated: now, lastTab: 'roll',
-      delegates: P5.concat(ELECTED).map(function (code) { return { code: code, status: 'p' }; }),
-      queues: { gsl: { list: ['fr', 'dk', 'pa', 'gb', 'co'], done: [], current: null, time: 90, yield: null, yieldFrom: null } }
-    };
-    localStorage.setItem('gavel.v1:guest', JSON.stringify({ sessions: [session] }));
-    location.replace('app/index.html#/s/demo-sc/roll');
+    localStorage.setItem('gavel.uid', uid);
+    localStorage.setItem('gavel.demoUser', JSON.stringify({ id: uid, email: '', name: chairName, avatar: '' }));
+
+    // coming back with the same link keeps your committees; a new conference starts fresh
+    let profile = null;
+    try { profile = JSON.parse(localStorage.getItem(profileKey)); } catch (e) { }
+    const returning = profile && profile.id === uid && profile.onboarded && localStorage.getItem(store);
+    if (!returning) {
+      const now = Date.now();
+      localStorage.setItem(profileKey, JSON.stringify({ id: uid, conference: conf, onboarded: false }));
+      const P5 = ['cn', 'fr', 'ru', 'gb', 'us'], ELECTED = ['bh', 'co', 'cd', 'dk', 'gr', 'lv', 'lr', 'pk', 'pa', 'so'];
+      const sample = {
+        id: 'demo-sc', committee: 'Security Council (sample)', topic: 'Protecting journalists in conflict zones', chair: chairName,
+        created: now - 1000, updated: now - 1000, lastTab: 'roll',
+        delegates: P5.concat(ELECTED).map(function (code) { return { code: code, status: 'p' }; }),
+        queues: { gsl: { list: ['fr', 'dk', 'pa', 'gb', 'co'], done: [], current: null, time: 90, yield: null, yieldFrom: null } }
+      };
+      localStorage.setItem(store, JSON.stringify({ sessions: [sample] }));
+    }
+    location.replace(returning ? 'app/index.html' : 'onboarding.html');
   } catch (e) {
     document.getElementById('msg').textContent = "Your browser blocked storage, so the demo can't open. Try another browser.";
   }

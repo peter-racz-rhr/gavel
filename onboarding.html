@@ -245,6 +245,7 @@ function flags(preset) {
     : shown.map((c, i) => `<img alt="" src="${flagUrl(c, 80)}" style="--i:${i}">`).join('') + (preset === 'all' ? `<span class="more" style="--i:15">+178</span>` : '');
   $('#d-n').textContent = n; $('#d-maj').textContent = n ? Math.floor(n / 2) + 1 : '–';
 }
+if (prev?.conference && !$('#conference').value) { $('#conference').value = prev.conference; live($('#d-conf'), prev.conference, 'Your conference'); }
 ['conference', 'committee', 'topic'].forEach(id => $('#' + id).addEventListener('input', e => {
   const v = e.target.value.trim();
   if (id === 'conference') live($('#d-conf'), v, 'Your conference');

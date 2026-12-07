@@ -31,7 +31,9 @@ window.GavelAuth = (() => {
     return { auth, db, A, S };
   })();
 
-  const DEMO_USER = 'gavel.demoUser', DEMO_PROFILE = 'gavel.demoProfile';
+  const DEMO_USER = 'gavel.demoUser';
+  // each guest demo (/demo?c=…) keeps its own profile, so one conference's demo never resets another's
+  const DEMO_PROFILE = GUEST ? 'gavel.demoProfile:' + ((() => { try { return localStorage.getItem('gavel.uid'); } catch { return ''; } })() || 'guest') : 'gavel.demoProfile';
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const ERR = {
