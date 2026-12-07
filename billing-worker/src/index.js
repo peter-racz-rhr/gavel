@@ -25,13 +25,16 @@ export default {
     if (!uid || !/^[A-Za-z0-9_-]{6,128}$/.test(uid)) return new Response('No uid — ignored', { status: 200 });
 
     const variant = String(a.variant_id ?? a.first_order_item?.variant_id ?? '');
+    if (!variant || !env.VARIANT_PASS || !env.VARIANT_MONTHLY || !env.VARIANT_YEARLY) return new Response('Variants not configured', { status: 500 });
     const kind = variant === String(env.VARIANT_PASS) ? 'pass' : variant === String(env.VARIANT_MONTHLY) ? 'monthly' : variant === String(env.VARIANT_YEARLY) ? 'yearly' : null;
     const now = Date.now();
     let update = null;
 
     if (name === 'order_created' && kind === 'pass' && a.status === 'paid') {
-      const current = await readUntil(env, uid);
-      const from = Math.max(now, current || 0);
+      const current = await readProfile(env, uid);
+      // Lemon Squeezy retries a webhook when it doesn't get a 2xx: the same order must not add days twice
+      if (current.order === String(ev.data.id)) return new Response('Already applied', { status: 200 });
+      const from = Math.max(now, current.until || 0);
       update = { plan: 'pro', plan_kind: 'pass', plan_until: from + (Number(env.PASS_DAYS) || 7) * DAY, billing: { order: String(ev.data.id) } };
     } else if (name?.startsWith('subscription_') && kind && kind !== 'pass') {
       const status = a.status;   // on_trial, active, paused, past_due, unpaid, cancelled, expired
@@ -81,11 +84,15 @@ const b64url = bytes => { let s = ''; bytes.forEach(b => { s += String.fromCharC
 const docUrl = (env, uid) => `https://firestore.googleapis.com/v1/projects/${JSON.parse(env.FIREBASE_SA).project_id}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
 const val = v => typeof v === 'number' ? { timestampValue: new Date(v).toISOString() } : typeof v === 'string' ? { stringValue: v } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val(x)])) } };
 
-async function readUntil(env, uid) {
+async function readProfile(env, uid) {
   const r = await fetch(docUrl(env, uid), { headers: { Authorization: 'Bearer ' + await token(env) } });
-  if (!r.ok) return 0;
+  if (r.status === 404) return { until: 0, order: '' };
+  if (!r.ok) throw new Error('Firestore read failed: ' + r.status);   // fail so Lemon Squeezy retries, rather than guessing
   const d = await r.json(), f = d.fields || {};
-  return f.plan?.stringValue === 'pro' && f.plan_until?.timestampValue ? Date.parse(f.plan_until.timestampValue) : 0;
+  return {
+    until: f.plan?.stringValue === 'pro' && f.plan_until?.timestampValue ? Date.parse(f.plan_until.timestampValue) : 0,
+    order: f.billing?.mapValue?.fields?.order?.stringValue || '',
+  };
 }
 async function writeProfile(env, uid, update) {
   const fields = Object.fromEntries(Object.entries(update).map(([k, v]) => [k, val(v)]));

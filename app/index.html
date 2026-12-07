@@ -440,10 +440,10 @@ body.presenting #nav-glass,body.projector #nav-glass,body.modal-open #nav-glass{
 .next-step b{font-size:15px;font-weight:600}
 .seg2{position:relative;display:grid;grid-template-columns:1fr 1fr;width:280px;padding:4px;border-radius:999px;background:var(--surface-2)}
 .seg2::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px -4px rgba(0,0,0,.18);transition:transform .45s var(--ease)}
-.seg2[data-on="unmod"]::before,.seg2[data-on="proc"]::before,.seg2[data-on="2/3"]::before{transform:translateX(100%)}
+.seg2[data-on="unmod"]::before,.seg2[data-on="proc"]::before,.seg2[data-on="2/3"]::before,.seg2[data-on="sc"]::before{transform:translateX(100%)}
 .seg2 button{position:relative;z-index:1;height:34px;font-size:13.5px;font-weight:500;color:var(--muted);transition:color .3s}
 .seg2 button:hover{color:var(--ink)}
-.seg2[data-on="mod"] [data-v="mod"],.seg2[data-on="unmod"] [data-v="unmod"],.seg2[data-on="sub"] [data-v="sub"],.seg2[data-on="proc"] [data-v="proc"],.seg2[data-on="simple"] [data-v="simple"],.seg2[data-on="2/3"] [data-v="2/3"]{color:var(--ink)}
+.seg2[data-on="mod"] [data-v="mod"],.seg2[data-on="unmod"] [data-v="unmod"],.seg2[data-on="sub"] [data-v="sub"],.seg2[data-on="proc"] [data-v="proc"],.seg2[data-on="simple"] [data-v="simple"],.seg2[data-on="2/3"] [data-v="2/3"],.seg2[data-on="std"] [data-v="std"],.seg2[data-on="sc"] [data-v="sc"]{color:var(--ink)}
 
 /* ───────────── speakers ───────────── */
 .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"now queue" "now spoken";gap:20px;align-items:start}
@@ -2242,6 +2242,7 @@ function resolveMotion(s, m, result) {
 
 /* ═════════════════════════ Views: voting ═════════════════════════ */
 const voters = s => presentPool(s);
+const majLabel = v => v.sc ? 'Security Council rules' : v.maj === '2/3' ? 'two-thirds majority' : 'simple majority';
 const canAbstain = (s, v, code) => v.type !== 'proc' && del(s, code).status !== 'pv';
 function tally(s, v) {
   const vs = voters(s); let y = 0, no = 0, ab = 0;
@@ -2258,13 +2259,13 @@ function tally(s, v) {
 const tallyInner = () => `<div class="tnums"><div><span><i class="dot p"></i>In favour</span><b data-tv="y">0</b></div><div><span><i class="dot n"></i>Against</span><b data-tv="no">0</b></div><div><span><i class="dot ab"></i>Abstaining</span><b data-tv="ab">0</b></div><div><span><i class="dot a"></i>Yet to vote</span><b data-tv="left">0</b></div></div><div class="tbar"><i class="y"></i><i class="n"></i><i class="ab"></i></div><div class="verdict"><span data-tv="need"></span><span class="res idle" data-tv="res"></span></div>`;
 const vCard = (s, v, d, i) => { const on = v.votes[d.code] || ''; return `<div class="vcard" data-code="${esc(d.code)}" data-on="${on}" style="--i:${i}">${flag(d.code, 'lg', d.name)}<span class="nm" title="${esc(d.name)}">${esc(d.name)}</span>
   <div class="vbtns" role="group" aria-label="Vote of ${esc(d.name)}"><button data-a="vset" data-code="${esc(d.code)}" data-v="y" aria-pressed="${on === 'y'}">Yes</button><button data-a="vset" data-code="${esc(d.code)}" data-v="n" aria-pressed="${on === 'n'}">No</button><button data-a="vset" data-code="${esc(d.code)}" data-v="ab" aria-pressed="${on === 'ab'}"${canAbstain(s, v, d.code) ? '' : ' disabled title="Cannot abstain"'}>Abs.</button></div></div>`; };
-const vhRow = v => { const tot = v.y + v.no + v.ab || 1; return `<div class="vh"><div class="vh-t"><b>${esc(v.title)}</b><small>${v.type === 'proc' ? 'Procedural' : 'Substantive'} · ${v.maj === '2/3' ? 'two-thirds' : 'simple majority'} · ${clock(v.at)}</small></div><div class="tbar"><i class="y" style="width:${v.y / tot * 100}%"></i><i class="n" style="width:${v.no / tot * 100}%"></i><i class="ab" style="width:${v.ab / tot * 100}%"></i></div><span class="cnt">${v.y} · ${v.no} · ${v.ab}</span><span class="res ${v.passed ? 'pass' : 'fail'}">${v.veto?.length ? 'Vetoed' : v.passed ? 'Passed' : 'Failed'}</span></div>`; };
+const vhRow = v => { const tot = v.y + v.no + v.ab || 1; return `<div class="vh"><div class="vh-t"><b>${esc(v.title)}</b><small>${v.type === 'proc' ? 'Procedural' : 'Substantive'} · ${v.sc ? 'Security Council rules' : v.maj === '2/3' ? 'two-thirds' : 'simple majority'} · ${clock(v.at)}</small></div><div class="tbar"><i class="y" style="width:${v.y / tot * 100}%"></i><i class="n" style="width:${v.no / tot * 100}%"></i><i class="ab" style="width:${v.ab / tot * 100}%"></i></div><span class="cnt">${v.y} · ${v.no} · ${v.ab}</span><span class="res ${v.passed ? 'pass' : 'fail'}">${v.veto?.length ? 'Vetoed' : v.passed ? 'Passed' : 'Failed'}</span></div>`; };
 function votingView(s) {
   const v = s.activeVote;
   if (v) {
     const vs = voters(s), noRoll = !s.delegates.some(isP);
-    return `${pageHead(`${v.type === 'proc' ? 'Procedural' : 'Substantive'} vote · ${v.maj === '2/3' ? 'two-thirds majority' : 'simple majority'}`, esc(v.title),
-        v.type === 'proc' ? `Every delegation present votes for or against — abstentions are not allowed on procedural votes. Passes with ${v.maj === '2/3' ? 'two-thirds' : 'a majority'} of those present.` : `Passes with ${v.maj === '2/3' ? 'two-thirds' : 'a majority'} of the delegations voting yes or no. Abstentions are not counted, and “present and voting” delegations may not abstain.`,
+    return `${pageHead(`${v.type === 'proc' ? 'Procedural' : 'Substantive'} vote · ${majLabel(v)}`, esc(v.title),
+        v.sc ? `Passes with nine votes in favour out of fifteen${v.type === 'proc' ? '' : ', provided no permanent member (China, France, Russia, the United Kingdom or the United States) votes against. Abstentions do not count as a veto'}.` : v.type === 'proc' ? `Every delegation present votes for or against — abstentions are not allowed on procedural votes. Passes with ${v.maj === '2/3' ? 'two-thirds' : 'a majority'} of those present.` : `Passes with ${v.maj === '2/3' ? 'two-thirds' : 'a majority'} of the delegations voting yes or no. Abstentions are not counted, and “present and voting” delegations may not abstain.`,
         `<button class="btn ghost" data-a="vcancel">Cancel vote</button><button class="btn soft" data-a="vroll">${ic('play', 13)} Call the roll</button><button class="btn primary" data-a="vclose">Close voting</button>`)}
       ${noRoll ? `<div class="notice">${ic('info', 16)}<span>No roll call has been taken, so every delegation on the list is voting. Take the roll first for accurate majorities.</span></div>` : ''}
       <div class="card tally" data-tally>${tallyInner()}</div>
@@ -2275,7 +2276,7 @@ function votingView(s) {
     <form class="card vote-form" data-form="vote">
       <label class="field grow"><span>What is being voted on</span><input class="input" name="title" required maxlength="120" placeholder="e.g. Draft Resolution 1.1" autocomplete="off"></label>
       <div class="field"><span>Type</span><div class="seg2" data-on="sub" data-group="type" role="radiogroup" aria-label="Vote type"><button type="button" role="radio" data-a="segpick" data-v="sub">Substantive</button><button type="button" role="radio" data-a="segpick" data-v="proc">Procedural</button></div></div>
-      <div class="field"><span>Rules</span><div class="seg2" data-on="${hasPro() && /security council|unsc/i.test(s.committee) || (PRESETS.p5.every(c => s.delegates.some(d => d.code === c)) && s.delegates.length <= 20) ? 'sc' : 'std'}" data-group="rules" role="radiogroup" aria-label="Rules"><button type="button" role="radio" data-a="segpick" data-v="std">Standard</button><button type="button" role="radio" ${hasPro() ? 'data-a="segpick"' : 'data-a="paywall" data-f="veto"'} data-v="sc">Security Council${proTag()}</button></div></div>
+      <div class="field"><span>Rules</span><div class="seg2" data-on="${hasPro() && (/security council|unsc/i.test(s.committee) || (PRESETS.p5.every(c => s.delegates.some(d => d.code === c)) && s.delegates.length <= 20)) ? 'sc' : 'std'}" data-group="rules" role="radiogroup" aria-label="Rules"><button type="button" role="radio" data-a="segpick" data-v="std">Standard</button><button type="button" role="radio" ${hasPro() ? 'data-a="segpick"' : 'data-a="paywall" data-f="veto"'} data-v="sc">Security Council${proTag()}</button></div></div>
       <div class="field"><span>Majority</span><div class="seg2" data-on="simple" data-group="maj" role="radiogroup" aria-label="Majority needed"><button type="button" role="radio" data-a="segpick" data-v="simple">Simple</button><button type="button" role="radio" data-a="segpick" data-v="2/3">Two-thirds</button></div></div>
       <button class="btn primary" type="submit">Begin vote ${ic('next', 16)}</button>
     </form>
@@ -2684,7 +2685,7 @@ function buildStage(s) {
   if (s.activeVote) {
     const v = s.activeVote, t = tally(s, v), b = {};
     for (const d of voters(s)) { const x = v.votes[d.code]; if (x) b[N(d.code)] = x; }
-    return Object.assign(out, { m: 'vote', v: { id: v.id, title: v.title, type: v.type, maj: v.maj, y: t.y, no: t.no, ab: t.ab, left: t.left, n: t.n, need: t.needed, base: t.base, pass: t.passing, veto: t.veto || [], b } });
+    return Object.assign(out, { m: 'vote', v: { id: v.id, title: v.title, type: v.type, maj: v.maj, sc: !!v.sc, y: t.y, no: t.no, ab: t.ab, left: t.left, n: t.n, need: t.needed, base: t.base, pass: t.passing, veto: t.veto || [], b } });
   }
   if (lv && Date.now() - lv.at < 15000) return Object.assign(out, { m: 'result', v: { id: lv.id, title: lv.title, veto: lv.veto || [], y: lv.y, no: lv.no, ab: lv.ab, pass: lv.passed, motion: /^Motion:/.test(lv.title) } });
   if (route.tab === 'debate') {
@@ -2843,7 +2844,7 @@ const SCENES = {
     },
   },
   vote: {
-    html: st => `<div class="vt"><div class="eyebrow">${st.v.type === 'proc' ? 'Procedural' : 'Substantive'} vote · ${st.v.maj === '2/3' ? 'two-thirds majority' : 'simple majority'}</div>
+    html: st => `<div class="vt"><div class="eyebrow">${st.v.type === 'proc' ? 'Procedural' : 'Substantive'} vote · ${majLabel(st.v)}</div>
       <h2 class="pj-h vt-title">${letters(st.v.title)}</h2>
       <div class="vt-cols${st.v.type === 'proc' ? ' proc' : ''}">${[['y', 'In favour'], ['n', 'Against'], ['ab', 'Abstaining']].map(([k, l]) => `<div class="vt-col ${k}"><div class="vt-top"><b data-n="${k}">0</b><span>${l}</span></div><div class="vt-flags" data-x="f-${k}"></div></div>`).join('')}</div>
       <div class="vt-bar"><i class="y" data-x="by"></i><i class="n" data-x="bn"></i><i class="ab" data-x="bab"></i></div>
@@ -3064,7 +3065,8 @@ function pjPost(msg) {
 }
 const pjLive = () => PJ.roomProj || !!(PJ.heard && Date.now() - PJ.heard < 12000);
 function pjShow(st) {
-  if (!st || typeof st !== 'object' || !SCENES[st.m]) return;
+  if (!st || typeof st !== 'object' || !Object.hasOwn(SCENES, st.m)) return;
+  if (st.b && typeof st.b === 'object') st.b.kind = st.b.kind === 'lunch' ? 'lunch' : 'coffee';
   PJ.heard = Date.now();
   const j = JSON.stringify(st); if (j === PJ.shown) return; PJ.shown = j;
   pjApply(st);
@@ -3074,7 +3076,8 @@ function pjOnMsg(msg) {
   if (PJ.role === 'projector') { if (msg.type === 'stage') pjShow(msg.st); return; }
   if (msg.type === 'hello' || msg.type === 'here') { const was = pjLive(); PJ.heard = Date.now(); if (msg.type === 'hello') PJ.sentKey = ''; if (!was) pjConnected(); }
 }
-addEventListener('message', e => { if (e.data && e.data.gavel === 1 && (e.source === PJ.win || e.source === window.opener || PJ.role === 'projector')) pjOnMsg(e.data); });
+// Only Gavel's own windows (same origin) may drive the projector; other sites could otherwise post HTML into it
+addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.gavel === 1 && (e.source === PJ.win || e.source === window.opener || PJ.role === 'projector')) pjOnMsg(e.data); });
 if (PJ_BC) PJ_BC.onmessage = e => pjOnMsg(e.data);
 
 /* live channel (published page): presence carries roles and the chair's stage */
