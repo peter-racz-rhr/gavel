@@ -24,5 +24,5 @@ window.GAVEL_CONFIG = {
     yearly: '',
     pass: '',
   },
-  contactEmail: '',          // shown on the privacy, terms and pricing pages, e.g. 'hello@gavel-mun.com'
+  contactEmail: 'peter.racz.rhr@gmail.com',   // shown on the privacy, terms and pricing pages; swap for the domain address later
 };

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gavel demo</title>
+<link rel="icon" href="assets/favicon.svg">
+<style>html,body{height:100%;margin:0}body{background:#0b0b0d;color:#fff;font:500 16px/1.4 system-ui,sans-serif;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}</style>
+</head>
+<body>
+<p id="msg">Opening the Gavel demo…</p>
+<script>
+(function () {
+  try {
+    sessionStorage.setItem('gavel.guest', '1');
+    const now = Date.now();
+    localStorage.setItem('gavel.demoUser', JSON.stringify({ id: 'guest', email: '', name: 'Guest Chair', avatar: '' }));
+    localStorage.setItem('gavel.demoProfile', JSON.stringify({ id: 'guest', full_name: 'Guest Chair', role: 'chair', experience: 'some', conference: 'Gavel demo', onboarded: true, trial_started: now }));
+    localStorage.setItem('gavel.uid', 'guest');
+    const P5 = ['cn', 'fr', 'ru', 'gb', 'us'], ELECTED = ['bh', 'co', 'cd', 'dk', 'gr', 'lv', 'lr', 'pk', 'pa', 'so'];
+    const session = {
+      id: 'demo-sc', committee: 'Security Council', topic: 'Protecting journalists in conflict zones', chair: 'Guest Chair',
+      created: now, updated: now, lastTab: 'roll',
+      delegates: P5.concat(ELECTED).map(function (code) { return { code: code, status: 'p' }; }),
+      queues: { gsl: { list: ['fr', 'dk', 'pa', 'gb', 'co'], done: [], current: null, time: 90, yield: null, yieldFrom: null } }
+    };
+    localStorage.setItem('gavel.v1:guest', JSON.stringify({ sessions: [session] }));
+    location.replace('app/index.html#/s/demo-sc/roll');
+  } catch (e) {
+    document.getElementById('msg').textContent = "Your browser blocked storage, so the demo can't open. Try another browser.";
+  }
+})();
+</script>
+</body>
+</html>

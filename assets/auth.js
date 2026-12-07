@@ -10,7 +10,10 @@
  */
 window.GavelAuth = (() => {
   const C = window.GAVEL_CONFIG || {}, F = C.firebase || {};
-  const DEMO = !F.apiKey || !F.projectId;
+  // Guest demo (/demo): this tab runs in local demo mode even when Firebase is configured
+  if (/\/login(\.html)?$/.test(location.pathname)) { try { sessionStorage.removeItem('gavel.guest'); } catch { } }
+  const GUEST = (() => { try { return sessionStorage.getItem('gavel.guest') === '1'; } catch { return false; } })();
+  const DEMO = GUEST || !F.apiKey || !F.projectId;
   const BASE = new URL('..', document.currentScript.src).href;      // site root, works in a sub-folder too
   const href = path => new URL(path, BASE).href;
   const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
@@ -59,6 +62,7 @@ window.GavelAuth = (() => {
     location.href = href('login.html?next=1');
   }
   async function signOut() {
+    try { sessionStorage.removeItem('gavel.guest'); } catch { }
     try { localStorage.removeItem('gavel.uid'); } catch { }
     if (DEMO) write(DEMO_USER, null);
     else { const { auth, A, db, S } = await client(); await A.signOut(auth); try { await S.clearIndexedDbPersistence(db); } catch { } }
@@ -132,5 +136,5 @@ window.GavelAuth = (() => {
       for (const ch of snap.docChanges()) if (ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites) onRow(rowOf(ch.doc));
     }, () => { });
   }
-  return { DEMO, BASE, href, client, getUser, signInWithGoogle, signOut, getProfile, saveProfile, watchProfile, startTrial, nextPage, requireUser, pullSessions, pushSession, removeSession, watchSessions };
+  return { DEMO, GUEST, BASE, href, client, getUser, signInWithGoogle, signOut, getProfile, saveProfile, watchProfile, startTrial, nextPage, requireUser, pullSessions, pushSession, removeSession, watchSessions };
 })();

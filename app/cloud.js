@@ -5,7 +5,7 @@
  * first, the cloud catches up when it can). A plain script so it also runs from disk.
  */
 (async () => {
-const { DEMO, href, requireUser, getProfile, watchProfile, startTrial, pullSessions, pushSession, removeSession, watchSessions, signOut } = window.GavelAuth;
+const { DEMO, GUEST, href, requireUser, getProfile, watchProfile, startTrial, pullSessions, pushSession, removeSession, watchSessions, signOut } = window.GavelAuth;
 const user = await requireUser();
 if (window.GAVEL_STORE !== 'gavel.v1:' + user.id) {
   // first visit on this device for this account: reopen with the right local store
@@ -22,6 +22,17 @@ if (!profile?.onboarded && DEMO && !db.sessions.length) { location.replace(href(
 
 window.GAVEL_USER = { name: profile?.full_name || user.name || '', email: user.email || '', avatar: user.avatar || '' };
 window.GAVEL_SYNC = !DEMO;
+if (GUEST) {
+  const st = document.createElement('style');
+  st.textContent = '.guest-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:999px;background:rgba(20,20,24,.92);color:#fff;font:500 13.5px/1.2 system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.5);backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}.guest-bar a{flex:none;padding:8px 14px;border-radius:999px;background:#fff;color:#111;text-decoration:none;font-weight:600}.guest-bar button{flex:none;background:none;border:0;color:#aaa;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}@media (max-width:560px){.guest-bar span{display:none}}';
+  document.head.appendChild(st);
+  const bar = document.createElement('div');
+  bar.className = 'guest-bar';
+  bar.innerHTML = '<span>You’re trying the Gavel demo. Nothing is saved to an account.</span><a href="' + href('login.html') + '">Start free with Google</a><button type="button" aria-label="Hide">×</button>';
+  bar.querySelector('button').addEventListener('click', () => bar.remove());
+  const add = () => document.body.appendChild(bar);
+  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+}
 
 /* plan: Free, a 14-day Pro trial, or Pro (paid, written to the profile by the billing worker) */
 const PL = window.GAVEL_PLANS, BILL = (window.GAVEL_CONFIG || {}).billing || {};
